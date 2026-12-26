@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { authAPI } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -6,25 +6,42 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const initRef = useRef(false);
 
   const checkAuth = useCallback(async () => {
+    // Only check if we have a token - avoid unnecessary 401 errors for guests
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       const response = await authAPI.getMe();
       if (response.success) {
         setUser(response.data.user);
       } else {
         setUser(null);
+        // Clear invalid token
+        localStorage.removeItem('token');
       }
-    } catch {
+    } catch (error) {
+      // Handle 401 silently - user is not authenticated, which is fine
       setUser(null);
+      // Clear invalid token
+      localStorage.removeItem('token');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    // Prevent double execution in React StrictMode
+    if (initRef.current) return;
+    initRef.current = true;
     checkAuth();
-  }, [checkAuth]);
+  }, []);
 
   const login = async (email, password) => {
     const response = await authAPI.login({ email, password });

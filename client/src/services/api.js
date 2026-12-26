@@ -20,7 +20,24 @@ api.interceptors.response.use(
   (response) => response.data,
   (error) => {
     const message = error.response?.data?.message || error.message || 'An error occurred';
-    return Promise.reject({ message, status: error.response?.status, errors: error.response?.data?.errors });
+    const status = error.response?.status;
+    const errors = error.response?.data?.errors;
+    
+    // Create a proper Error object for better error handling
+    const apiError = new Error(message);
+    apiError.status = status;
+    apiError.errors = errors;
+    apiError.response = error.response;
+    
+    // For 429, include retry information if available
+    if (status === 429) {
+      const retryAfter = error.response?.headers['retry-after'];
+      if (retryAfter) {
+        apiError.retryAfter = retryAfter;
+      }
+    }
+    
+    return Promise.reject(apiError);
   }
 );
 

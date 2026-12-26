@@ -6,7 +6,15 @@ export function useAnalyzeUrl() {
   return useMutation({
     mutationFn: (url) => mediaAPI.analyze(url),
     onError: (error) => {
-      toast.error(error.message || 'Failed to analyze URL');
+      // Handle different error types
+      if (error.status === 429) {
+        const retryAfter = error.retryAfter ? ` Try again in ${error.retryAfter} seconds.` : '';
+        toast.error(`Rate limit exceeded.${retryAfter} Please wait before analyzing another URL.`);
+      } else if (error.status === 401) {
+        toast.error('Authentication required. Please log in.');
+      } else {
+        toast.error(error.message || 'Failed to analyze URL');
+      }
     },
   });
 }
@@ -21,7 +29,14 @@ export function useStartDownload() {
       toast.success('Ingestion pipeline initialized');
     },
     onError: (error) => {
-      toast.error(error.message || 'Failed to start download');
+      if (error.status === 429) {
+        const retryAfter = error.retryAfter ? ` Try again in ${error.retryAfter} seconds.` : '';
+        toast.error(`Rate limit exceeded.${retryAfter} Please wait before starting another download.`);
+      } else if (error.status === 401) {
+        toast.error('Authentication required. Please log in.');
+      } else {
+        toast.error(error.message || 'Failed to start download');
+      }
     },
   });
 }

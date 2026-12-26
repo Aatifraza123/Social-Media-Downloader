@@ -22,6 +22,18 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+const analyzeLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 20, // 20 analyze requests per minute (reasonable for legitimate use)
+  message: {
+    success: false,
+    message: 'Too many analysis requests. Please wait a moment before analyzing another URL.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: false,
+});
+
 const downloadLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 15,
@@ -33,4 +45,4 @@ const downloadLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-module.exports = { apiLimiter, loginLimiter, downloadLimiter };
+module.exports = { apiLimiter, loginLimiter, analyzeLimiter, downloadLimiter };
